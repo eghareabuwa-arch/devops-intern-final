@@ -1,0 +1,19 @@
+# DevOps Intern Final Assessment
+
+Name: Abuwa Ofeghareno Aloysius
+
+Date: 13 August 2026
+
+## Project Description
+
+This project demonstrates a basic DevOps workflow using Linux, Git, GitHub, Docker, CI/CD, Nomad, and Grafana Loki.
+
+## Hello Application
+
+The Python application prints:
+
+Hello, DevOps!
+
+Run it with:
+
+python3 hello.py
