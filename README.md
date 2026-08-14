@@ -1,4 +1,5 @@
 # DevOps Intern Final Assessment
+[![DevOps Intern CI](https://github.com/eghareabuwa-arch/devops-intern-final/actions/workflows/ci.yml/badge.svg)](https://github.com/eghareabuwa-arch/devops-intern-final/actions/workflows/ci.yml)
 
 Name: Abuwa Ofeghareno Aloysius
 
