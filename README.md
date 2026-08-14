@@ -17,3 +17,12 @@ Hello, DevOps!
 Run it with:
 
 python3 hello.py
+
+## Docker
+
+The Python application is containerized using Docker.
+
+### Build the Docker Image
+
+```bash
+docker build -t devops-intern-final .
