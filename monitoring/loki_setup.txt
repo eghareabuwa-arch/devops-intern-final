@@ -1,0 +1,65 @@
+Grafana Loki Monitoring Setup
+=============================
+
+This project uses Grafana Loki for centralized log storage and Grafana Alloy for collecting Docker container logs.
+
+1. Start Loki
+
+docker network create monitoring
+
+docker run -d \
+  --name loki \
+  --network monitoring \
+  -p 3100:3100 \
+  grafana/loki:3.7.0 \
+  -config.file=/etc/loki/local-config.yaml
+
+2. Check Loki Readiness
+
+curl http://localhost:3100/ready
+
+Expected output:
+
+ready
+
+3. Start Grafana Alloy
+
+docker run -d \
+  --name alloy \
+  --network monitoring \
+  -p 12345:12345 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$(pwd)/monitoring/config.alloy:/etc/alloy/config.alloy" \
+  grafana/alloy:latest \
+  run --server.http.listen-addr=0.0.0.0:12345 \
+  --storage.path=/var/lib/alloy/data \
+  /etc/alloy/config.alloy
+
+4. Verify Monitoring Containers
+
+docker ps
+
+Both loki and alloy should show a status of Up.
+
+5. View Available Loki Labels
+
+curl -s http://localhost:3100/loki/api/v1/labels
+
+6. View Service Names
+
+curl -s http://localhost:3100/loki/api/v1/label/service_name/values
+
+7. Query the Hello DevOps Application Log
+
+curl -G -s "http://localhost:3100/loki/api/v1/query_range" \
+  --data-urlencode 'query={service_name=~"hello-task-.*"} |= "Hello, DevOps!"' \
+  --data-urlencode 'since=10m' \
+  --data-urlencode 'limit=100'
+
+Expected log:
+
+Hello, DevOps!
+
+Log flow:
+
+Nomad/Docker container -> Grafana Alloy -> Grafana Loki

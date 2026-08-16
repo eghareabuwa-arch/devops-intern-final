@@ -36,3 +36,19 @@ The Nomad job file is located at:
 
 ```text
 nomad/hello.nomad
+
+## Monitoring with Grafana Loki
+
+This project uses Grafana Loki for centralized log storage and Grafana Alloy for collecting Docker container logs.
+
+### Start Loki
+
+```bash
+docker network create monitoring
+
+docker run -d \
+  --name loki \
+  --network monitoring \
+  -p 3100:3100 \
+  grafana/loki:3.7.0 \
+  -config.file=/etc/loki/local-config.yaml
