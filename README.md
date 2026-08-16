@@ -27,3 +27,12 @@ The Python application is containerized using Docker.
 
 ```bash
 docker build -t devops-intern-final .
+
+## Nomad Deployment
+
+The Dockerized application is deployed using HashiCorp Nomad.
+
+The Nomad job file is located at:
+
+```text
+nomad/hello.nomad
