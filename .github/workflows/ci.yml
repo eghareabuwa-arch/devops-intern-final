@@ -8,18 +8,124 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  # Job 1: Check code quality
+  lint:
+    name: Lint scripts and Dockerfile
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
 
-      - name: Run Hello DevOps script
-        run: python hello.py
+      - name: Check Linux scripts
+        run: shellcheck scripts/*.sh
+
+      - name: Check Dockerfile with Hadolint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: app/Dockerfile
+
+  # Job 2: Build the application
+  build:
+    name: Build NGINX image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -f app/Dockerfile \
+            --build-arg BUILD_SHA="${{ github.sha }}" \
+            -t nginx-assessment:ci .
+
+  # Job 3: Test the running application
+  test:
+    name: Test NGINX health
+    runs-on: ubuntu-latest
+    needs: [lint, build]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build test image
+        run: |
+          docker build \
+            -f app/Dockerfile \
+            --build-arg BUILD_SHA="${{ github.sha }}" \
+            -t nginx-assessment:ci .
+
+      - name: Start NGINX container
+        run: |
+          docker run -d \
+            --name ci-nginx \
+            -p 8080:8080 \
+            nginx-assessment:ci
+
+      - name: Wait for readiness and test health
+        run: |
+          for attempt in {1..30}; do
+            if ./scripts/healthcheck.sh http://localhost:8080; then
+              echo "NGINX health check passed"
+              exit 0
+            fi
+            echo "Attempt $attempt failed; retrying..."
+            sleep 2
+          done
+
+          docker logs ci-nginx
+          echo "NGINX did not become ready"
+          exit 1
+
+  # Job 4: Publish only after a push to main
+  publish:
+    name: Publish image to GHCR
+    runs-on: ubuntu-latest
+    needs: [lint, build, test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+
+      - name: Build image for publishing
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          docker build \
+            -f app/Dockerfile \
+            --build-arg BUILD_SHA="$SHA" \
+            -t "$IMAGE:$SHA" \
+            -t "$IMAGE:latest" .
+
+      - name: Push image to GHCR
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          docker push "$IMAGE:$SHA"
+          docker push "$IMAGE:latest"
