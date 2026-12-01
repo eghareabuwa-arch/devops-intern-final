@@ -1,54 +1,191 @@
 # DevOps Intern Final Assessment
-[![DevOps Intern CI](https://github.com/eghareabuwa-arch/devops-intern-final/actions/workflows/ci.yml/badge.svg)](https://github.com/eghareabuwa-arch/devops-intern-final/actions/workflows/ci.yml)
 
-Name: Abuwa Ofeghareno Aloysius
+**Name:** Ofeghareno Aloysius Abuwa  
+**Organization:** Springer Capital  
+**Department:** DevOps  
+**Assessment Update:** 1 December 2026  
+**Status:** In Progress
 
-Date: 13 August 2026
+## Project Overview
 
-## Project Description
+This project demonstrates practical DevOps skills using Git,
+GitHub, Linux, Docker, NGINX, GitHub Actions, HashiCorp Nomad,
+and monitoring tools.
 
-This project demonstrates a basic DevOps workflow using Linux, Git, GitHub, Docker, CI/CD, Nomad, and Grafana Loki.
+The original project was developed in August 2026.
+This updated assessment extends the project with an NGINX
+application, container security, automated health checks,
+build identification, and deployment verification.
 
-## Hello Application
+## 1. NGINX Web Application
 
-The Python application prints:
+The application is a static HTML webpage served by NGINX.
 
-Hello, DevOps!
+It displays:
 
-Run it with:
+- Intern name and organization
+- Assessment date
+- Git commit-based Build ID
 
-python3 hello.py
+The application listens on port 8080 and provides a
+health-check endpoint at `/healthz`.
 
-## Docker
+### Application Files
 
-The Python application is containerized using Docker.
+- `app/index.html` — Webpage content
+- `app/nginx.conf` — NGINX configuration
+- `app/Dockerfile` — Container build instructions
 
-### Build the Docker Image
+## 2. Docker Containerisation
+
+The application uses a version-specific NGINX Alpine image.
+
+Security and deployment features include:
+
+- Non-root execution using the nginx user
+- Port 8080
+- HTTP health-check endpoint
+- Git commit identifier inserted during the build
+- Lightweight Docker image
+
+### Build the Image
 
 ```bash
-docker build -t devops-intern-final .
+docker build -f app/Dockerfile \
+  --build-arg BUILD_SHA="$(git rev-parse --short HEAD)" \
+  -t nginx-assessment:dev .
+```
 
-## Nomad Deployment
+### Run the Container
 
-The Dockerized application is deployed using HashiCorp Nomad.
+```bash
+docker run -d \
+  --name nginx-assessment-test \
+  -p 8080:8080 \
+  nginx-assessment:dev
+```
 
-The Nomad job file is located at:
+If the test container already exists, stop and remove it
+before creating another container with the same name.
+
+### Test the Application
+
+Open:
+
+http://localhost:8080
+
+Verify the health endpoint:
+
+```bash
+curl -i http://localhost:8080/healthz
+```
+
+Expected response:
 
 ```text
-nomad/hello.nomad
+HTTP/1.1 200 OK
 
-## Monitoring with Grafana Loki
+ok
+```
 
-This project uses Grafana Loki for centralized log storage and Grafana Alloy for collecting Docker container logs.
-
-### Start Loki
+### Verify the Non-Root User
 
 ```bash
-docker network create monitoring
+docker exec nginx-assessment-test id
+```
 
-docker run -d \
-  --name loki \
-  --network monitoring \
-  -p 3100:3100 \
-  grafana/loki:3.7.0 \
-  -config.file=/etc/loki/local-config.yaml
+Observed result:
+
+```text
+uid=101(nginx) gid=101(nginx) groups=101(nginx)
+```
+
+Verify the configured container user:
+
+```bash
+docker inspect --format '{{.Config.User}}' nginx-assessment-test
+```
+
+Observed result:
+
+```text
+nginx
+```
+
+## 3. Local Docker Test Results
+
+The following results were verified on 1 December 2026.
+
+| Test              | Observed Result        | Status |
+| ----------------- | ---------------------- | ------ |
+| Docker build      | Completed successfully | Passed |
+| Docker image size | 29.2 MB                | Passed |
+| Image size limit  | Below 60 MB            | Passed |
+| Container status  | Healthy                | Passed |
+| Health endpoint   | HTTP 200 OK            | Passed |
+| Application port  | 8080                   | Passed |
+| Container user    | nginx (UID 101)        | Passed |
+| Build identifier  | e6091fe                | Passed |
+
+The Build ID identifies the Git commit supplied when the
+NGINX Docker image was built.
+
+## 4. Verification Screenshots
+
+### Docker Image Size
+
+![Docker Image Size](docs/screenshots/01-docker-image-size.png)
+
+### Healthy Container
+
+![Healthy NGINX Container](docs/screenshots/02-container-healthy.png)
+
+### Health Endpoint
+
+![NGINX Health Check](docs/screenshots/03-healthz-200.png)
+
+### NGINX Webpage and Build ID
+
+![NGINX Application](docs/screenshots/04-nginx-webpage-build-id.png)
+
+### Non-Root User Verification
+
+![Non-Root Container](docs/screenshots/05-nginx-nonroot.png)
+
+## 5. Remaining Assessment Work
+
+The following components are being updated and require
+further implementation or verification:
+
+- Linux system information and health-check scripts
+- GitHub Actions CI/CD pipeline
+- Automated Docker image testing and publishing to GHCR
+- HashiCorp Nomad deployment
+- Consul service health checks
+- Grafana Loki and Promtail log monitoring
+- Final documentation and testing
+- Pull request review and release tagging
+
+Older project files remain available for reference.
+Their presence does not indicate that they have passed
+the current assessment requirements.
+
+## 6. Repository
+
+GitHub repository:
+
+https://github.com/eghareabuwa-arch/devops-intern-final
+
+Development branch:
+
+`feature/nginx-assessment-2026`
+
+## 7. Project History
+
+The original assessment was developed in August 2026.
+
+The December 2026 work builds upon the existing project
+while maintaining its Git commit history.
+
+New implementation changes and verification evidence are
+recorded through additional commits.
