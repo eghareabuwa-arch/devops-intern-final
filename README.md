@@ -294,3 +294,63 @@ in Git as file mode 100755.
 | Unavailable application detection | Passed |
 | ShellCheck validation             | Passed |
 | Git executable permissions        | Passed |
+
+## Task 5: Nomad Orchestration
+
+**Test date:** 1 December 2026
+
+The NGINX application was deployed locally using HashiCorp
+Nomad 2.0.5 and Consul 1.21.5.
+
+### Deployment configuration
+
+- Job type: service
+- Docker driver: enabled
+- Task instances: 1
+- CPU allocation: 100 MHz
+- Memory allocation: 64 MB
+- Container port: 8080
+- Health endpoint: /healthz
+- Consul health-check interval: 10 seconds
+- Rolling deployment: max_parallel = 1
+- Automatic rollback: enabled
+- Restart and reschedule policies: configured
+
+### Verification results
+
+`nomad job validate nomad/nginx-app.nomad.hcl`
+Result: Job validation successful.
+
+`nomad job plan nomad/nginx-app.nomad.hcl`
+Result: All tasks successfully allocated.
+
+Local test image: nginx-assessment:dev
+
+`nomad job status nginx-app`
+Result: Running, 1/1 healthy, 0 failed.
+
+`consul catalog services`
+Result: nginx-app registered.
+
+Consul health check:
+Result: nginx-http-health = passing.
+
+`curl -i http://127.0.0.1:20870/healthz`
+Result: HTTP/1.1 200 OK, body "ok".
+
+The application webpage also opened successfully
+through Nomad's dynamically allocated port.
+
+### Evidence
+
+![Nomad healthy deployment](docs/screenshots/10-nomad-healthy.png)
+
+![Consul passing health check](docs/screenshots/11-consul-health.png)
+
+![NGINX webpage through Nomad](docs/screenshots/12-nomad-nginx-webpage.png)
+
+### Limitation
+
+This deployment test used the locally built Docker image.
+The final deployment using the GHCR-published image remains
+pending until the GitHub Actions publish workflow completes.
