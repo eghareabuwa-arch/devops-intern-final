@@ -189,3 +189,108 @@ while maintaining its Git commit history.
 
 New implementation changes and verification evidence are
 recorded through additional commits.
+
+## 8. Linux Scripting and Verification
+
+Two shell scripts were developed and tested on
+1 December 2026.
+
+### System Information Script
+
+File: `scripts/sysinfo.sh`
+
+The script reports the current user, effective UID,
+hostname, kernel release, date, disk usage, memory
+usage, and Docker daemon status.
+
+Run:
+
+```bash
+bash scripts/sysinfo.sh
+```
+
+Sample verified output:
+
+```text
+Current user: abuwa_ofeghareno
+Effective User ID: 1000
+Hostname: Abuwa
+Kernel: 6.6.87.2-microsoft-standard-WSL2
+Disk usage: 2%
+Memory total: 7.6 GiB
+Docker daemon is running
+```
+
+ShellCheck validation:
+
+```bash
+shellcheck scripts/sysinfo.sh
+echo $?
+```
+
+Result: Exit code 0 (Passed).
+
+![Linux System Information](docs/screenshots/06-linux-sysinfo.png)
+
+### HTTP Health Check Script
+
+File: `scripts/healthcheck.sh`
+
+This script checks the application's `/healthz`
+endpoint and verifies that HTTP 200 is returned.
+
+Successful test:
+
+```bash
+bash scripts/healthcheck.sh
+echo $?
+```
+
+Observed output:
+
+```text
+Checking application health at: http://localhost:8080/healthz
+SUCCESS: Application returned HTTP 200
+Exit code: 0
+```
+
+![Successful Health Check](docs/screenshots/07-healthcheck-success.png)
+
+### Negative Health Check Test
+
+The script was also tested against an unavailable
+local port.
+
+```bash
+bash scripts/healthcheck.sh http://127.0.0.1:65534
+echo $?
+```
+
+Observed result:
+
+```text
+ERROR: Unable to connect to http://127.0.0.1:65534/healthz
+Exit code: 1
+```
+
+The non-zero exit code confirms that the script
+correctly detects an unavailable application.
+
+![Failed Health Check Test](docs/screenshots/08-healthcheck-failure.png)
+
+### ShellCheck and Git Permissions
+
+Both scripts passed ShellCheck with exit code 0.
+
+Both scripts have executable permissions recorded
+in Git as file mode 100755.
+
+### Linux Scripting Test Summary
+
+| Test                              | Result |
+| --------------------------------- | ------ |
+| System information reporting      | Passed |
+| Successful HTTP health check      | Passed |
+| Unavailable application detection | Passed |
+| ShellCheck validation             | Passed |
+| Git executable permissions        | Passed |
