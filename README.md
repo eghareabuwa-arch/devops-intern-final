@@ -1,10 +1,11 @@
 # DevOps Intern Final Assessment
 
+[![DevOps Intern CI](https://github.com/eghareabuwa-arch/devops-intern-final/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eghareabuwa-arch/devops-intern-final/actions/workflows/ci.yml)
 **Name:** Ofeghareno Aloysius Abuwa  
 **Organization:** Springer Capital  
 **Department:** DevOps  
-**Assessment Update:** 1 December 2026  
-**Status:** In Progress
+**Assessment Update:** 2 December 2026
+**Status:** Technical implementation tested; final release pending
 
 ## Project Overview
 
@@ -152,23 +153,53 @@ NGINX Docker image was built.
 
 ![Non-Root Container](docs/screenshots/05-nginx-nonroot.png)
 
-## 5. Remaining Assessment Work
+## 5. Assessment Progress and Release Status
 
-The following components are being updated and require
-further implementation or verification:
+The December 2026 assessment extends the original
+August 2026 DevOps project.
 
-- Linux system information and health-check scripts
-- GitHub Actions CI/CD pipeline
-- Automated Docker image testing and publishing to GHCR
-- HashiCorp Nomad deployment
-- Consul service health checks
-- Grafana Loki and Promtail log monitoring
-- Final documentation and testing
-- Pull request review and release tagging
+### Completed and Verified
 
-Older project files remain available for reference.
-Their presence does not indicate that they have passed
-the current assessment requirements.
+- Linux system information and HTTP health-check scripts
+- ShellCheck validation and executable Git permissions
+- Non-root NGINX Docker container with health checks
+- Docker image size below 60 MB
+- GitHub Actions lint, build and test jobs
+- Nomad job validation and successful local deployment
+- Consul service registration and passing HTTP health checks
+- Loki, Promtail and Grafana monitoring
+- Successful retrieval of NGINX HTTP 404 logs in Grafana
+- Screenshot evidence and technical documentation
+
+### Pending Final Release
+
+- Final README review and CI status badge
+- Pull request self-review and merge into main
+- GitHub Actions image publishing to GHCR
+- Nomad deployment using the published GHCR image
+- Verification of the main-branch CI pipeline
+- Creation and verification of the v1.0.0 Git tag
+
+### Current Verification
+
+The latest tested feature-branch commit is 0dc925f.
+
+GitHub Actions lint, build and test jobs passed
+on the pull request. Image publishing was skipped
+because the workflow publishes on pushes to main.
+
+The local Nomad deployment was successful with
+one healthy NGINX allocation. Consul reported a
+passing health check.
+
+The Grafana monitoring test successfully displayed
+two HTTP 404 log entries from the NGINX application.
+
+The final GHCR deployment and release have not
+yet been completed.
+
+Older project files remain available to preserve
+the original implementation and Git history.
 
 ## 6. Repository
 
@@ -403,3 +434,252 @@ for configuration, testing, troubleshooting and limitations.
 **Note:** Promtail is end-of-life and is included to meet
 the assessment requirements. Grafana Alloy is recommended
 for future production implementations.
+
+## Task 4: GitHub Actions CI/CD Pipeline
+
+The project uses GitHub Actions to automate linting,
+building, testing and publishing the NGINX Docker image.
+
+Workflow file:
+
+`.github/workflows/ci.yml`
+
+### Pipeline Stages
+
+1. **Lint:** Checks the Bash scripts using ShellCheck
+   and the NGINX Dockerfile using Hadolint.
+
+2. **Build:** Builds the NGINX Docker image and passes
+   the Git commit SHA as the build identifier.
+
+3. **Test:** Starts the NGINX container and runs the
+   automated HTTP health-check script.
+
+4. **Publish:** On a push to `main`, publishes the image
+   to GitHub Container Registry (GHCR), using the Git
+   commit SHA and `latest` as image tags.
+
+### Pull Request Verification
+
+On 2 December 2026, GitHub Actions successfully
+completed the lint, build and test jobs for commit
+`0dc925f`.
+
+The publish job was skipped because the workflow
+publishes only on pushes to `main`.
+
+### Container Registry
+
+The intended GHCR image is:
+
+`ghcr.io/eghareabuwa-arch/devops-intern-final`
+
+Publishing and deployment of this registry image
+will be verified after merging the pull request.
+
+### CI Evidence
+
+![GitHub Actions CI checks](docs/screenshots/09-github-actions-pr.png)
+
+## System Architecture
+
+The project follows a DevOps workflow from source control
+through automated testing, container publishing, deployment
+and application monitoring.
+
+```text
+Developer
+    |
+    v
+GitHub Repository
+    |
+    v
+GitHub Actions CI/CD
+    |
+    +--> ShellCheck and Hadolint
+    |
+    +--> Docker Build
+    |
+    +--> NGINX Health Test
+    |
+    v
+GitHub Container Registry (GHCR)
+    |
+    v
+HashiCorp Nomad
+    |
+    v
+NGINX Docker Container
+    |
+    +----> Consul Service Registration
+    |          |
+    |          v
+    |     HTTP /healthz
+    |
+    v
+Docker Application Logs
+    |
+    v
+Promtail
+    |
+    v
+Grafana Loki
+    |
+    v
+Grafana Explore
+```
+
+GHCR publishing occurs after a successful push to main.
+
+The initial Nomad deployment was verified using a locally
+built Docker image. Deployment using the GHCR image remains
+part of the final release verification.
+
+## Quick Start
+
+### Prerequisites
+
+- Git
+- Docker Engine and Docker Compose
+- Bash
+
+Nomad and Consul are additionally required for the
+orchestration demonstration.
+
+The following commands are intended for a fresh local
+environment. The Nomad deployment procedure is documented
+separately in Task 5.
+
+### Local Setup
+
+From a terminal:
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/eghareabuwa-arch/devops-intern-final.git
+
+# 2. Enter the project
+cd devops-intern-final
+
+# 3. Build the NGINX image
+docker build --build-arg BUILD_SHA="$(git rev-parse --short HEAD)" -t nginx-assessment:dev -f app/Dockerfile app
+
+# 4. Start the NGINX container
+docker run -d --name nginx-assessment-test -p 8080:8080 nginx-assessment:dev
+
+# 5. Test the health endpoint
+./scripts/healthcheck.sh
+
+# 6. Start the monitoring services
+docker compose -f monitoring/docker-compose.yaml up -d
+
+# 7. Check the monitoring containers
+docker compose -f monitoring/docker-compose.yaml ps
+
+# 8. Verify Grafana
+curl -s http://127.0.0.1:3001/api/health
+
+# 9. Generate an HTTP 404 log
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/grafana-monitoring-test
+```
+
+### Local Access
+
+- NGINX application: http://127.0.0.1:8080
+- NGINX health endpoint: http://127.0.0.1:8080/healthz
+- Grafana: http://127.0.0.1:3001
+
+Grafana's Loki data source uses the internal address
+`http://loki:3100`.
+
+The monitoring stack is intended for local testing.
+
+## Troubleshooting
+
+The following issues were encountered during the assessment.
+
+### 1. Git Detected Windows Line Endings
+
+**Problem:** Git reported trailing whitespace and `^M`
+characters in files created using VS Code on Windows.
+
+**Cause:** Some configuration files used Windows CRLF
+line endings instead of Unix LF line endings.
+
+**Resolution:** Converted the affected files to LF:
+
+```bash
+sed -i 's/\r$//' nomad/nginx-app.nomad.hcl
+```
+
+The corrected files were staged again and verified
+with `git diff --cached --check`.
+
+### 2. Consul Was Not Initially Available
+
+**Problem:** The `consul` command was not found, and
+the original HashiCorp package-signing key was outdated.
+
+**Resolution:** Downloaded and verified the new HashiCorp
+signing key, updated the Ubuntu package repository and
+installed Consul 1.21.5.
+
+The local Consul agent was started and verified with:
+
+```bash
+consul members
+consul catalog services
+```
+
+Consul successfully registered the Nomad services and
+the NGINX application.
+
+### 3. Unexpected Loki Host-Port Response
+
+**Problem:** Accessing `http://127.0.0.1:3100/ready`
+returned an HTTP 302 redirect to a Grafana login page.
+
+**Investigation:** The host endpoint `/api/health`
+identified Grafana 13.2.0 rather than Loki.
+
+**Workaround:** Used Docker's internal network address:
+
+```text
+http://loki:3100
+```
+
+Loki subsequently returned HTTP 200 and `ready`
+from inside the Docker network.
+
+The precise cause of the host-port routing conflict
+remains unresolved.
+
+### 4. Loki Initially Returned HTTP 503
+
+**Problem:** Loki initially returned HTTP 503 to its
+internal readiness check.
+
+**Resolution:** Examined Loki's startup logs and
+retested the readiness endpoint.
+
+The subsequent response was HTTP 200 with `ready`.
+No container or volume deletion was required.
+
+## Known Limitations
+
+- Nomad and Consul were tested using local development
+  agents rather than a production cluster.
+- The initial successful Nomad deployment used the
+  locally built image `nginx-assessment:dev`.
+- GHCR image publishing and deployment require final
+  verification after merging the pull request.
+- Loki authentication is disabled for local testing.
+- Promtail requires access to the Docker socket, which
+  carries significant security privileges.
+- Promtail is end-of-life and is used to satisfy the
+  assessment requirements. Grafana Alloy is recommended
+  for future production deployments.
+- The monitoring stack does not provide production
+  high availability.
+- Nomad assigns dynamic application ports, so the
+  host port may change after redeployment.
