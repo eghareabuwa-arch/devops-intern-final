@@ -562,7 +562,7 @@ git clone https://github.com/eghareabuwa-arch/devops-intern-final.git
 cd devops-intern-final
 
 # 3. Build the NGINX image
-docker build --build-arg BUILD_SHA="$(git rev-parse --short HEAD)" -t nginx-assessment:dev -f app/Dockerfile app
+docker build --build-arg BUILD_SHA="$(git rev-parse --short HEAD)" -t nginx-assessment:dev -f app/Dockerfile .
 
 # 4. Start the NGINX container
 docker run -d --name nginx-assessment-test -p 8080:8080 nginx-assessment:dev
