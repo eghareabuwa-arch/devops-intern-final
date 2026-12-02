@@ -380,6 +380,22 @@ through Nomad's dynamically allocated port.
 
 ![NGINX webpage through Nomad](docs/screenshots/12-nomad-nginx-webpage.png)
 
+### Final GHCR Deployment Verification
+
+The application was successfully deployed using the image published
+to GitHub Container Registry.
+
+- Nomad deployment: successful
+- Running allocation: d18451c2
+- Healthy allocations: 1/1
+- Container port: 8080
+- Dynamic host port: 22464
+- HTTP health check: 200 OK
+- Consul health check: passing
+- Container restarts: 0
+
+![Successful GHCR Nomad deployment](docs/screenshots/14-nomad-ghcr-deployment.png)
+
 ### Limitation
 
 This deployment test used the locally built Docker image.
