@@ -354,3 +354,52 @@ through Nomad's dynamically allocated port.
 This deployment test used the locally built Docker image.
 The final deployment using the GHCR-published image remains
 pending until the GitHub Actions publish workflow completes.
+
+## Task 6: Loki Monitoring
+
+**Test date:** 2 December 2026
+
+A local log-monitoring stack was deployed using Docker
+Compose, Loki 3.7.0, Promtail 3.6.11 and Grafana 12.2.0.
+
+### Monitoring Architecture
+
+NGINX → Docker Logs → Promtail → Loki → Grafana
+
+### Starting the Monitoring Stack
+
+From the repository root:
+
+```bash
+docker compose -f monitoring/docker-compose.yaml up -d
+docker compose -f monitoring/docker-compose.yaml ps
+```
+
+### Verification Results
+
+- Loki readiness: HTTP 200, `ready`
+- Grafana data source: Successfully connected
+- Docker log collection: Working
+- Service label: `nginx-app`
+- Test request: HTTP 404
+- Grafana Explore: Two matching NGINX error logs
+- Nomad allocation ID: Available as a log label
+
+### LogQL Query
+
+```logql
+{service="nginx-app"} |= "grafana-monitoring-test"
+```
+
+### Evidence
+
+![NGINX monitoring logs](docs/screenshots/13-grafana-explore-logs.png)
+
+### Documentation
+
+See [Loki Monitoring Setup](monitoring/loki_setup.md)
+for configuration, testing, troubleshooting and limitations.
+
+**Note:** Promtail is end-of-life and is included to meet
+the assessment requirements. Grafana Alloy is recommended
+for future production implementations.
